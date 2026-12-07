@@ -1,0 +1,16 @@
+seed: 42
+seeds: [42, 43, 44]
+n_folds: 5
+humanisation_levels: [0.0, 0.25, 0.5, 0.75]
+
+paths:
+  tar: data/raw/context256/context_windows_256.tar
+  processed: data/processed
+
+window:
+  length: 256
+  kill_tick: 224
+
+columns:
+  all: [attacker_X, attacker_Y, attacker_Z, attacker_vel, attacker_pitch, attacker_yaw, attacker_pitch_delta, attacker_yaw_delta, attacker_pitch_head_delta, attacker_yaw_head_delta, attacker_flashed, attacker_shot, attacker_kill, is_kill_headshot, is_kill_through_smoke, is_kill_wallbang, attacker_midair, attacker_weapon_knife, attacker_weapon_auto_rifle, attacker_weapon_semi_rifle, attacker_weapon_pistol, attacker_weapon_grenade, attacker_weapon_smg, attacker_weapon_shotgun, victim_X, victim_Y, victim_Z, victim_health, victim_noise, map_dust2, map_mirage, map_inferno, map_train, map_nuke, map_ancient, map_vertigo, map_anubis, map_office, map_overpass, map_basalt, map_edin, map_italy, map_thera, map_mills]
+  aim: [attacker_pitch, attacker_yaw, attacker_pitch_delta, attacker_yaw_delta, attacker_pitch_head_delta, attacker_yaw_head_delta]
