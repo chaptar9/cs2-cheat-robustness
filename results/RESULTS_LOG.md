@@ -37,20 +37,47 @@ Caveat: folds from 3 seeds share the same 90,707 windows, so pairs are not fully
 
 Decision: v2 is the final feature set (consistent small gains). No further tuning.
 
-## Still to do
-CNN, autoencoder, AntiCheatPT baseline, adaptive attack, hardening, SHAP stability, latency, paper.
+## RQ1 final (3 seeds x 5 folds, mean±std) -> results/tables/rq1_summary.csv
 
+| Model | F1 | ROC-AUC | PR-AUC | FPR@R90 |
+|---|---|---|---|---|
+| XGBoost v2 | 0.707±0.032 | 0.890±0.015 | 0.720±0.047 | 0.351±0.053 |
+| RF v2 | 0.699±0.030 | 0.886±0.013 | 0.711±0.045 | 0.368±0.051 |
+| 1D-CNN | 0.697±0.031 | 0.885±0.014 | 0.710±0.045 | 0.370±0.048 |
+| SVM v2 | 0.679±0.027 | 0.876±0.013 | 0.685±0.042 | 0.394±0.051 |
+| Autoencoder | 0.337±0.003 | 0.533±0.030 | 0.275±0.016 | 0.906±0.033 |
+| Rule | 0.337±0.010 | 0.559±0.012 | 0.265±0.021 | 0.907±0.035 |
 
-## RQ2: search-based adaptive cheater (seed 42, fold 0 test run, 40 trials/window)
+CNN vs XGBoost (paired, n=15): ROC-AUC -0.0053 (cnn better in 1/15, Wilcoxon p=0.0009); PR-AUC -0.0106 (1/15, p=0.0034); F1 -0.0101 (1/15, p=0.0002); FPR@R90 +0.0188 (cnn better 2/15, p=0.0125).
+Conclusion: XGBoost best, RF/CNN close; autoencoder and rule near chance. XGBoost vs RF not tested.
+Note: fit_s of seed 43 autoencoder (11404 s) is invalid (laptop slept); do not use fit_s for latency.
+
+## RQ2: humanisation sweep (seed 42, 5 folds, mean±std) -> results/tables/rq2_degradation_seed42_raw.csv
+
+| Detector | alpha | Recall | ROC-AUC |
+|---|---|---|---|
+| CNN | 0.00 / 0.25 / 0.50 / 0.75 | 0.679 / 0.670 / 0.666 / 0.662 | 0.887 / 0.878 / 0.875 / 0.873 |
+| XGBoost v2 | 0.00 / 0.25 / 0.50 / 0.75 | 0.687 / 0.664 / 0.656 / 0.642 | 0.890 / 0.880 / 0.878 / 0.872 |
+
+FPR unchanged across alpha (non-cheater windows not perturbed). Recall measured at the threshold chosen on the inner validation split.
+Perturbation: smoothing (5/9/13 ticks), delay (2/4/6 ticks), noise (alpha*0.5*std) on 4 aim columns, clipped to 0.5-99.5 percentile of train non-cheater windows; features recomputed.
+Finding: mild degradation (AUC about -0.015 to -0.018; recall -1.7 pts CNN, -4.5 pts XGBoost). Trained models in results/models/ (not in git).
+
+## RQ2: search-based adaptive cheater (seed 42, 5 folds, 40 trials/window, mean±std)
+-> results/tables/rq2_search_seed42_raw.csv
 
 | Detector | attack target | Recall | ROC-AUC |
 |---|---|---|---|
-| XGBoost | none | 0.645 | 0.890 |
-| XGBoost | xgb | 0.389 | 0.771 |
-| XGBoost | cnn (transfer) | 0.553 | 0.866 |
-| CNN | none | 0.640 | 0.889 |
-| CNN | cnn | 0.515 | 0.799 |
-| CNN | xgb (transfer) | 0.639 | 0.887 |
+| XGBoost | none | 0.687±0.036 | 0.890±0.015 |
+| XGBoost | xgb | 0.456±0.066 | 0.786±0.038 |
+| XGBoost | cnn (transfer) | 0.628±0.042 | 0.867±0.024 |
+| CNN | none | 0.679±0.048 | 0.887±0.015 |
+| CNN | cnn | 0.564±0.046 | 0.811±0.014 |
+| CNN | xgb (transfer) | 0.680±0.041 | 0.883±0.016 |
 
-Finding: adaptive search attack is far stronger than plain humanisation (recall -25.6 pts XGBoost, -12.5 pts CNN). XGB-attack does not transfer to CNN, CNN-attack partly transfers to XGBoost. FPR unchanged.
-Caveat: random search is a weak optimiser (lower bound on vulnerability); perturbations are feature-level simulation.
+FPR 0.067 unchanged across all attacks.
+Finding: search attack degrades recall by 23.1 pts (XGBoost) and 11.5 pts (CNN) vs 4.5 / 1.7 pts for plain humanisation at alpha 0.75. XGB-attack does not transfer to CNN; CNN-attack costs XGBoost 5.9 pts.
+Caveat: random search (40 trials) is a weak optimiser, so this is a lower bound on vulnerability; perturbations are feature-level simulation, not real cheat software.
+
+## Still to do
+Adversarial hardening (RQ2), SHAP stability (RQ3), latency and model size (RQ4), AntiCheatPT baseline (optional), paper.
