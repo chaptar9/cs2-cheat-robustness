@@ -39,3 +39,18 @@ Decision: v2 is the final feature set (consistent small gains). No further tunin
 
 ## Still to do
 CNN, autoencoder, AntiCheatPT baseline, adaptive attack, hardening, SHAP stability, latency, paper.
+
+
+## RQ2: search-based adaptive cheater (seed 42, fold 0 test run, 40 trials/window)
+
+| Detector | attack target | Recall | ROC-AUC |
+|---|---|---|---|
+| XGBoost | none | 0.645 | 0.890 |
+| XGBoost | xgb | 0.389 | 0.771 |
+| XGBoost | cnn (transfer) | 0.553 | 0.866 |
+| CNN | none | 0.640 | 0.889 |
+| CNN | cnn | 0.515 | 0.799 |
+| CNN | xgb (transfer) | 0.639 | 0.887 |
+
+Finding: adaptive search attack is far stronger than plain humanisation (recall -25.6 pts XGBoost, -12.5 pts CNN). XGB-attack does not transfer to CNN, CNN-attack partly transfers to XGBoost. FPR unchanged.
+Caveat: random search is a weak optimiser (lower bound on vulnerability); perturbations are feature-level simulation.
