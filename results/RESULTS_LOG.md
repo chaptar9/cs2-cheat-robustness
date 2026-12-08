@@ -79,5 +79,20 @@ FPR 0.067 unchanged across all attacks.
 Finding: search attack degrades recall by 23.1 pts (XGBoost) and 11.5 pts (CNN) vs 4.5 / 1.7 pts for plain humanisation at alpha 0.75. XGB-attack does not transfer to CNN; CNN-attack costs XGBoost 5.9 pts.
 Caveat: random search (40 trials) is a weak optimiser, so this is a lower bound on vulnerability; perturbations are feature-level simulation, not real cheat software.
 
+## RQ2: adversarial hardening (seed 42, fold 0 test run, 2 rounds, 40 trials) -> results/tables/rq2_hardening_seed42_fold0_test.csv
+
+| Detector | Stage | Original recall | Search-adaptive recall | Search-adaptive AUC | FPR |
+|---|---|---|---|---|---|
+| XGBoost | round0 | 0.645 | 0.389 | 0.771 | 0.039 |
+| XGBoost | round1 | 0.653 | 0.638 | 0.885 | 0.044 |
+| XGBoost | round2 | 0.654 | 0.652 | 0.889 | 0.044 |
+| CNN | round0 | 0.640 | 0.515 | 0.799 | 0.042 |
+| CNN | round1 | 0.682 | 0.653 | 0.876 | 0.055 |
+| CNN | round2 | 0.661 | 0.645 | 0.883 | 0.046 |
+
+Finding: hardening recovers adaptive-attack recall (+26.3 pts XGBoost, +13.0 pts CNN) at small cost (original AUC unchanged, FPR +0.4 to 0.5 pts). Round 1 gives most of the gain.
+Warning: humanise_0.75 recall/AUC became ~1.000 after hardening, probably detecting perturbation artifacts (smoothing/delay/clipping), not behaviour. The test attack is from the same family as the training attack. Needs a held-out attack family (mimicry), see src/run_heldout.py.
+Time: fold 0 took 2374 s (XGBoost about 6 min, CNN about 34 min); 5 folds would take about 3.3 h.
+
 ## Still to do
-Adversarial hardening (RQ2), SHAP stability (RQ3), latency and model size (RQ4), AntiCheatPT baseline (optional), paper.
+Held-out mimicry evaluation of hardened models (src/run_heldout.py, fold 0 first), then decide on 5-fold hardening run (seed 42); SHAP stability (RQ3); latency and model size (RQ4); AntiCheatPT baseline (optional); paper.
