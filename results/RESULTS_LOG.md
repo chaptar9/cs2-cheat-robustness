@@ -79,20 +79,51 @@ FPR 0.067 unchanged across all attacks.
 Finding: search attack degrades recall by 23.1 pts (XGBoost) and 11.5 pts (CNN) vs 4.5 / 1.7 pts for plain humanisation at alpha 0.75. XGB-attack does not transfer to CNN; CNN-attack costs XGBoost 5.9 pts.
 Caveat: random search (40 trials) is a weak optimiser, so this is a lower bound on vulnerability; perturbations are feature-level simulation, not real cheat software.
 
-## RQ2: adversarial hardening (seed 42, fold 0 test run, 2 rounds, 40 trials) -> results/tables/rq2_hardening_seed42_fold0_test.csv
+## RQ2: adversarial hardening (seed 42, 5 folds, 2 rounds, 40 trials, mean±std) -> results/tables/rq2_hardening_seed42_5fold.csv
 
-| Detector | Stage | Original recall | Search-adaptive recall | Search-adaptive AUC | FPR |
-|---|---|---|---|---|---|
-| XGBoost | round0 | 0.645 | 0.389 | 0.771 | 0.039 |
-| XGBoost | round1 | 0.653 | 0.638 | 0.885 | 0.044 |
-| XGBoost | round2 | 0.654 | 0.652 | 0.889 | 0.044 |
-| CNN | round0 | 0.640 | 0.515 | 0.799 | 0.042 |
-| CNN | round1 | 0.682 | 0.653 | 0.876 | 0.055 |
-| CNN | round2 | 0.661 | 0.645 | 0.883 | 0.046 |
+| Detector | Stage | Original recall | Original AUC | Adaptive recall | Adaptive AUC | FPR |
+|---|---|---|---|---|---|---|
+| XGBoost | round0 | 0.687±0.036 | 0.890 | 0.456±0.066 | 0.786 | 0.067 |
+| XGBoost | round1 | 0.676±0.059 | 0.882 | 0.664±0.061 | 0.878 | 0.068 |
+| XGBoost | round2 | 0.696±0.037 | 0.891 | 0.693±0.036 | 0.890 | 0.068 |
+| CNN | round0 | 0.679±0.048 | 0.887 | 0.564±0.046 | 0.811 | 0.067 |
+| CNN | round1 | 0.696±0.046 | 0.888 | 0.671±0.040 | 0.874 | 0.076 |
+| CNN | round2 | 0.683±0.035 | 0.887 | 0.671±0.036 | 0.881 | 0.068 |
 
-Finding: hardening recovers adaptive-attack recall (+26.3 pts XGBoost, +13.0 pts CNN) at small cost (original AUC unchanged, FPR +0.4 to 0.5 pts). Round 1 gives most of the gain.
-Warning: humanise_0.75 recall/AUC became ~1.000 after hardening, probably detecting perturbation artifacts (smoothing/delay/clipping), not behaviour. The test attack is from the same family as the training attack. Needs a held-out attack family (mimicry), see src/run_heldout.py.
-Time: fold 0 took 2374 s (XGBoost about 6 min, CNN about 34 min); 5 folds would take about 3.3 h.
+Finding: hardening recovers adaptive-attack recall (+23.7 pts XGBoost, +10.7 pts CNN; AUC +0.104 / +0.070) with no loss on original data (AUC unchanged) and FPR +0.001. Round 1 gives most of the gain; round 2 adds +2.9 pts for XGBoost, 0 for CNN.
+Warning: humanise_0.75 recall after hardening is 0.999 to 1.000 (AUC about 1.0): hardened models likely detect perturbation artifacts. Control needed: FPR on perturbed honest windows (src/run_fp_control.py).
+Single seed (42); 3 seeds were not run because one seed takes about 2.5 h.
+Fold-0 test run (earlier, 1 fold): XGBoost adaptive recall 0.389 -> 0.652, CNN 0.515 -> 0.645 (results/tables/rq2_hardening_seed42_fold0_test.csv).
+Hardened models are saved in results/models/ (xgb_hard_*, cnn_hard_*; not in git).
+
+## RQ2: held-out mimicry evaluation of hardened models (seed 42, 5 folds, mean) -> results/tables/rq2_heldout_seed42_raw.csv
+
+Recall by condition (mimic lambda = share of aim columns replaced by a random non-cheater window; lambda 1.0 = fully replaced):
+
+| Detector | Version | original | lam 0.25 | lam 0.5 | lam 0.75 | lam 1.0 | humanise_0.75 |
+|---|---|---|---|---|---|---|---|
+| CNN | baseline | 0.679 | 0.672 | 0.666 | 0.660 | 0.660 | 0.662 |
+| CNN | hardened | 0.683 | 0.692 | 0.690 | 0.685 | 0.674 | 0.999 |
+| XGBoost | baseline | 0.687 | 0.655 | 0.643 | 0.630 | 0.626 | 0.642 |
+| XGBoost | hardened | 0.696 | 0.675 | 0.664 | 0.655 | 0.782 | 1.000 |
+
+ROC-AUC:
+
+| Detector | Version | original | lam 0.25 | lam 0.5 | lam 0.75 | lam 1.0 | humanise_0.75 |
+|---|---|---|---|---|---|---|---|
+| CNN | baseline | 0.887 | 0.880 | 0.877 | 0.877 | 0.881 | 0.873 |
+| CNN | hardened | 0.887 | 0.891 | 0.889 | 0.889 | 0.888 | 0.999 |
+| XGBoost | baseline | 0.890 | 0.873 | 0.866 | 0.863 | 0.869 | 0.872 |
+| XGBoost | hardened | 0.891 | 0.883 | 0.876 | 0.874 | 0.930 | 1.000 |
+
+FPR: CNN 0.067 baseline / 0.068 hardened; XGBoost 0.067 / 0.068.
+Findings: (1) mimicry of the 4 aim columns lowers baseline recall little (lam 1.0: CNN -1.9 pts, XGBoost -6.1 pts): detectors probably rely mostly on non-aim features (ablation and SHAP pending). (2) Hardened models are about +1 AUC point better for lam <= 0.75 with no change on original data: partial transfer to a held-out attack family (single seed). (3) Hardened XGBoost at lam 1.0 (recall 0.782, AUC 0.930 > original 0.891) and all hardened models at humanise_0.75 (recall about 1.0) look like artifact detection, not robustness. Report as a limitation until the honest-player FPR control is done.
 
 ## Still to do
-Held-out mimicry evaluation of hardened models (src/run_heldout.py, fold 0 first), then decide on 5-fold hardening run (seed 42); SHAP stability (RQ3); latency and model size (RQ4); AntiCheatPT baseline (optional); paper.
+1. Honest-player FPR control on perturbed non-cheater windows: python src\run_fp_control.py 42 5
+2. Per-fold check: in how many folds did hardening raise adaptive recall (rq2_hardening_seed42_5fold.csv)
+3. Feature-group ablation: python src\ablate_groups.py
+4. SHAP stability (RQ3): baseline vs adapted vs hardened
+5. Latency and model size (RQ4)
+6. AntiCheatPT baseline (optional)
+7. Paper
