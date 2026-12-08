@@ -4,4 +4,4 @@ data/processed/
 __pycache__/
 *.pt
 *.npy
-.ipynb_checkpoints/
+.ipynb_checkpoints/results/models/
